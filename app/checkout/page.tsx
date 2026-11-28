@@ -1,105 +1,389 @@
-
 export const instant = false;
+
+
 import { getCart } from "@/app/actions/cart/cart";
 
-export default async function CheckoutPage() {
-  const cart = await getCart();
+import ShippingForm from "@/components/checkout/ShippingForm";
 
-  if (cart.items.length === 0) {
+import { getDivisions } from "@/app/actions/shipping/location";
+
+
+
+
+
+export default async function CheckoutPage() {
+
+
+
+  const cart =
+  await getCart();
+
+
+
+
+
+  if(cart.items.length === 0){
+
+
     return (
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <h1 className="text-3xl font-bold">
+
+      <main className="
+        mx-auto
+        max-w-5xl
+        px-6
+        py-10
+      ">
+
+        <h1 className="
+          text-3xl
+          font-bold
+        ">
           Checkout
         </h1>
 
-        <div className="mt-8 rounded-xl border p-10 text-center">
-          <h2 className="text-xl font-semibold">
+
+        <div className="
+          mt-8
+          rounded-xl
+          border
+          p-10
+          text-center
+        ">
+
+          <h2 className="
+            text-xl
+            font-semibold
+          ">
             Your cart is empty
           </h2>
 
-          <p className="mt-2 text-gray-500">
-            Add some products before checkout.
-          </p>
+
         </div>
+
+
       </main>
+
     );
+
   }
 
+
+
+
+
+
+
+  /*
+    Load RedX location hierarchy
+
+    divisions
+        |
+        ↓
+    districts
+        |
+        ↓
+    areas
+
+    from Supabase
+  */
+
+
+  const divisions =
+  await getDivisions();
+
+
+
+
+  if(!divisions.length){
+
+
+    console.log(
+      "No divisions found from Supabase"
+    );
+
+
+  }
+
+
+
+
+  const shipping = 60;
+
+
+
+  const grandTotal =
+  cart.total + shipping;
+
+
+
+
+
+
+
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
-      <h1 className="mb-8 text-3xl font-bold">
+
+    <main className="
+      mx-auto
+      max-w-6xl
+      px-6
+      py-10
+    ">
+
+
+
+      <h1 className="
+        mb-8
+        text-3xl
+        font-bold
+      ">
         Checkout
       </h1>
 
-      <div className="grid gap-8 lg:grid-cols-3">
 
-        {/* LEFT */}
 
-        <section className="lg:col-span-2">
 
-          <div className="rounded-xl border bg-white p-6">
 
-            <h2 className="mb-4 text-lg font-semibold">
-              Shipping Information
-            </h2>
 
-            <p>
-              Shipping form will go here...
-            </p>
 
-          </div>
+      <div className="
+        grid
+        gap-8
+        lg:grid-cols-3
+      ">
+
+
+
+
+
+        <section className="
+          lg:col-span-2
+          rounded-xl
+          border
+          bg-white
+          p-6
+        ">
+
+
+
+          <ShippingForm
+
+            divisions={
+              divisions
+            }
+
+          />
+
+
 
         </section>
 
-        {/* RIGHT */}
+
+
+
+
+
+
+
 
         <aside>
 
-          <div className="rounded-xl border bg-white p-6">
 
-            <h2 className="mb-5 text-lg font-semibold">
+
+          <div className="
+            rounded-xl
+            border
+            bg-white
+            p-6
+          ">
+
+
+
+            <h2 className="
+              mb-5
+              text-lg
+              font-semibold
+            ">
               Order Summary
             </h2>
 
-            {cart.items.map((item) => (
-              <div
-                key={item.id}
-                className="mb-3 flex justify-between"
-              >
-                <span>
-                  {item.product.name} × {item.quantity}
-                </span>
 
-                <span>
-                  ৳
-                  {(
-                    item.unit_price *
-                    item.quantity
-                  ).toFixed(2)}
-                </span>
-              </div>
-            ))}
 
-            <hr className="my-5" />
 
-            <div className="flex justify-between">
+
+
+
+            {
+              cart.items.map(
+
+                item => (
+
+                  <div
+
+                    key={item.id}
+
+                    className="
+                      mb-3
+                      flex
+                      justify-between
+                      text-sm
+                    "
+
+                  >
+
+
+                    <span>
+
+                      {item.product.name}
+
+                      {" × "}
+
+                      {item.quantity}
+
+                    </span>
+
+
+
+
+
+                    <span>
+
+                      ৳
+                      {
+                        (
+                          item.unit_price *
+                          item.quantity
+                        ).toFixed(2)
+                      }
+
+                    </span>
+
+
+                  </div>
+
+
+                )
+
+              )
+            }
+
+
+
+
+
+
+
+
+            <hr className="my-5"/>
+
+
+
+
+
+
+
+            <div className="
+              flex
+              justify-between
+              text-sm
+            ">
+
 
               <span>
                 Subtotal
               </span>
 
+
+
               <span>
                 ৳ {cart.total.toFixed(2)}
               </span>
 
+
             </div>
+
+
+
+
+
+
+
+
+
+            <div className="
+              mt-3
+              flex
+              justify-between
+              text-sm
+            ">
+
+
+              <span>
+                Shipping
+              </span>
+
+
+
+              <span>
+                ৳ {shipping}
+              </span>
+
+
+            </div>
+
+
+
+
+
+
+
+
+
+            <div className="
+              mt-5
+              flex
+              justify-between
+              border-t
+              pt-5
+              font-semibold
+            ">
+
+
+              <span>
+                Total
+              </span>
+
+
+
+
+              <span>
+                ৳ {grandTotal.toFixed(2)}
+              </span>
+
+
+            </div>
+
+
+
+
 
           </div>
 
+
+
         </aside>
+
+
+
+
 
       </div>
 
+
+
+
+
     </main>
+
   );
+
 }

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "import-products": "tsx scripts/import-products.ts"
+    "import-products": "tsx scripts/import-products.ts",
+    "import-redx": "tsx scripts/import-redx.ts",
+    "sync:redx": "tsx scripts/sync-redx.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
