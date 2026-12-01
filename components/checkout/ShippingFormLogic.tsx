@@ -1,44 +1,57 @@
 "use client";
 
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import ShippingForm from "./ShippingForm";
+
 
 import {
   getDistricts,
   getAreas,
 } from "@/app/actions/shipping/location";
 
+
 import {
   createCODOrder,
 } from "@/app/actions/order/create-order";
 
 
+import {
+  createOnlineOrder,
+} from "@/app/actions/payment/create-online-order";
+
+
+
+
 
 interface Division {
-  id: string;
-  name: string;
+  id:string;
+  name:string;
 }
 
 
 interface District {
-  id: string;
-  name: string;
+  id:string;
+  name:string;
 }
 
 
 interface Area {
-  id: string;
-  name: string;
-  redx_area_id: number | null;
-  post_code: string | null;
+  id:string;
+  name:string;
+  redx_area_id:number|null;
+  post_code:string|null;
 }
+
 
 
 interface Props {
-  divisions: Division[];
+  divisions:Division[];
 }
+
+
 
 
 type PaymentMethod =
@@ -48,312 +61,333 @@ type PaymentMethod =
 
 
 
+
+interface OrderResult {
+
+  success:boolean;
+
+  orderId:string;
+
+  gatewayUrl?:string;
+
+}
+
+
+
+
+
+
+
 export default function ShippingFormLogic({
   divisions,
-}: Props) {
+}:Props){
 
 
-  const router = useRouter();
 
+const router =
+  useRouter();
 
 
-  const [paymentMethod, setPaymentMethod] =
-    useState<PaymentMethod>("COD");
 
 
 
-  const [name, setName] =
-    useState("");
+const [paymentMethod,setPaymentMethod]
+=
+useState<PaymentMethod>("COD");
 
 
 
-  const [phone, setPhone] =
-    useState("");
+const [name,setName]
+=
+useState("");
 
 
 
-  const [address, setAddress] =
-    useState("");
+const [phone,setPhone]
+=
+useState("");
 
 
 
-  const [districts, setDistricts] =
-    useState<District[]>([]);
+const [address,setAddress]
+=
+useState("");
 
 
 
-  const [areas, setAreas] =
-    useState<Area[]>([]);
+const [districts,setDistricts]
+=
+useState<District[]>([]);
 
 
 
-  const [selectedDivision, setSelectedDivision] =
-    useState("");
+const [areas,setAreas]
+=
+useState<Area[]>([]);
 
 
 
-  const [selectedDistrict, setSelectedDistrict] =
-    useState("");
+const [selectedDivision,setSelectedDivision]
+=
+useState("");
 
 
 
-  const [selectedArea, setSelectedArea] =
-    useState("");
+const [selectedDistrict,setSelectedDistrict]
+=
+useState("");
 
 
 
-  const [loading, setLoading] =
-    useState(false);
+const [selectedArea,setSelectedArea]
+=
+useState("");
 
 
 
+const [loading,setLoading]
+=
+useState(false);
 
 
 
-  async function handleDivisionChange(
-    divisionId: string
-  ) {
 
 
-    setSelectedDivision(
-      divisionId
-    );
 
 
-    setSelectedDistrict("");
 
-    setSelectedArea("");
 
-    setDistricts([]);
 
-    setAreas([]);
+async function handleDivisionChange(
+divisionId:string
+){
 
 
+setSelectedDivision(
+ divisionId
+);
 
 
-    if (!divisionId)
-      return;
+setSelectedDistrict("");
 
+setSelectedArea("");
 
+setDistricts([]);
 
+setAreas([]);
 
-    const data =
-      await getDistricts(
-        divisionId
-      );
 
 
+if(!divisionId)
+return;
 
-    setDistricts(
-      data
-    );
 
-  }
 
+const data =
+await getDistricts(
+ divisionId
+);
 
 
+setDistricts(
+ data
+);
 
 
+}
 
 
 
-  async function handleDistrictChange(
-    districtId: string
-  ) {
 
 
-    setSelectedDistrict(
-      districtId
-    );
 
 
-    setSelectedArea("");
 
-    setAreas([]);
 
+async function handleDistrictChange(
+districtId:string
+){
 
 
+setSelectedDistrict(
+ districtId
+);
 
-    if (!districtId)
-      return;
 
+setSelectedArea("");
 
+setAreas([]);
 
 
-    const data =
-      await getAreas(
-        districtId
-      );
 
+if(!districtId)
+return;
 
 
-    setAreas(
-      data
-    );
 
-  }
+const data =
+await getAreas(
+ districtId
+);
 
 
+setAreas(
+ data
+);
 
 
+}
 
 
 
 
 
-  async function handleSubmitOrder() {
 
 
-    try {
 
 
-      setLoading(true);
+async function handleSubmitOrder(){
 
 
+try{
 
-      const orderInput = {
 
+setLoading(true);
 
-        paymentMethod,
 
 
-        name:
-          name.trim(),
 
 
-        phone:
-          phone.trim(),
+const baseOrderInput = {
 
 
-        address:
-          address.trim(),
+name:
+ name.trim(),
 
 
+phone:
+ phone.trim(),
 
-        divisionId:
-          selectedDivision,
 
+address:
+ address.trim(),
 
-        districtId:
-          selectedDistrict,
 
+divisionId:
+ selectedDivision,
 
-        areaId:
-          selectedArea,
 
-      };
+districtId:
+ selectedDistrict,
 
 
+areaId:
+ selectedArea,
 
 
+};
 
-      console.log(
-        "FORM DATA:",
-        orderInput
-      );
 
 
 
 
 
+if(
 
-      if (
-        !orderInput.name ||
-        !orderInput.phone ||
-        !orderInput.address ||
-        !orderInput.divisionId ||
-        !orderInput.districtId ||
-        !orderInput.areaId
-      ) {
+!baseOrderInput.name ||
 
+!baseOrderInput.phone ||
 
-        alert(
-          "Please complete all fields"
-        );
+!baseOrderInput.address ||
 
+!baseOrderInput.divisionId ||
 
-        return;
+!baseOrderInput.districtId ||
 
-      }
+!baseOrderInput.areaId
 
+){
 
+alert(
+"Please complete all fields"
+);
 
 
+return;
 
+}
 
 
-      const result =
-        await createCODOrder(
-          orderInput
-        );
 
 
 
 
 
 
+let result:
+OrderResult | null = null;
 
-      console.log(
-        "ORDER CREATED:",
-        result
-      );
 
 
 
 
 
 
-      if (!result.success) {
 
+/*
+=====================
+COD
+=====================
+*/
 
-        throw new Error(
-          "Order creation failed"
-        );
 
-      }
+if(
+paymentMethod==="COD"
+){
 
 
+result =
+await createCODOrder({
 
+...baseOrderInput,
 
+paymentMethod:"COD"
 
+});
 
 
-      router.push(
-        `/orders/${result.orderId}`
-      );
+}
 
 
 
 
 
-    }
 
-    catch(error) {
 
 
-      console.error(
-        "CREATE ORDER ERROR:",
-        error
-      );
 
+/*
+=====================
+ONLINE
+=====================
+*/
 
-      alert(
-        "Order failed"
-      );
 
+else{
 
-    }
 
-    finally {
+result =
+await createOnlineOrder({
 
+...baseOrderInput,
 
-      setLoading(false);
+paymentMethod:"ONLINE"
 
+});
 
-    }
 
+}
 
-  }
 
 
 
@@ -361,152 +395,270 @@ export default function ShippingFormLogic({
 
 
 
-  const buttonLabel =
 
-    paymentMethod === "COD"
+console.log(
+"ORDER RESULT",
+result
+);
 
-      ? "Place COD Order"
 
-      : "Continue To Online Payment";
 
 
 
 
 
+if(
+!result ||
+!result.success
+){
 
+throw new Error(
+"Order failed"
+);
 
+}
 
-  return (
 
-    <ShippingForm
 
 
-      divisions={
-        divisions
-      }
 
 
-      districts={
-        districts
-      }
 
 
-      areas={
-        areas
-      }
 
+/*
+=====================
+SSL REDIRECT
+=====================
+*/
 
 
-      selectedDivision={
-        selectedDivision
-      }
+if(
 
+paymentMethod==="ONLINE"
 
+&&
 
-      selectedDistrict={
-        selectedDistrict
-      }
+result.gatewayUrl
 
+){
 
 
-      selectedArea={
-        selectedArea
-      }
+window.location.href =
+result.gatewayUrl;
 
 
+return;
 
-      paymentMethod={
-        paymentMethod
-      }
+}
 
 
 
-      buttonLabel={
-        buttonLabel
-      }
 
 
 
 
-      name={
-        name
-      }
 
+/*
+=====================
+COD ORDER PAGE
+=====================
+*/
 
 
-      phone={
-        phone
-      }
+if(
+paymentMethod==="COD"
+){
 
 
+router.push(
+`/orders/${result.orderId}`
+);
 
-      address={
-        address
-      }
 
+}
 
 
 
+}
 
-      onNameChange={
-        setName
-      }
+catch(error){
 
 
+console.error(
+error
+);
 
-      onPhoneChange={
-        setPhone
-      }
 
+alert(
+"Order failed"
+);
 
 
-      onAddressChange={
-        setAddress
-      }
+}
 
+finally{
 
 
+setLoading(false);
 
 
-      onDivisionChange={
-        handleDivisionChange
-      }
+}
 
 
+}
 
-      onDistrictChange={
-        handleDistrictChange
-      }
 
 
 
-      onAreaChange={
-        setSelectedArea
-      }
 
 
 
 
-      onPaymentMethodChange={
-        setPaymentMethod
-      }
 
+const buttonLabel =
 
+paymentMethod==="COD"
 
+?
 
-      onSubmitOrder={
-        handleSubmitOrder
-      }
+"Place COD Order"
 
+:
 
+"Continue To Online Payment";
 
-      loading={
-        loading
-      }
 
 
-    />
 
-  );
+
+
+
+
+
+return (
+
+<ShippingForm
+
+
+divisions={
+divisions
+}
+
+
+districts={
+districts
+}
+
+
+areas={
+areas
+}
+
+
+
+selectedDivision={
+selectedDivision
+}
+
+
+selectedDistrict={
+selectedDistrict
+}
+
+
+selectedArea={
+selectedArea
+}
+
+
+
+paymentMethod={
+paymentMethod
+}
+
+
+
+buttonLabel={
+buttonLabel
+}
+
+
+
+
+name={
+name
+}
+
+
+phone={
+phone
+}
+
+
+address={
+address
+}
+
+
+
+
+onNameChange={
+setName
+}
+
+
+onPhoneChange={
+setPhone
+}
+
+
+onAddressChange={
+setAddress
+}
+
+
+
+
+onDivisionChange={
+handleDivisionChange
+}
+
+
+
+onDistrictChange={
+handleDistrictChange
+}
+
+
+
+onAreaChange={
+setSelectedArea
+}
+
+
+
+onPaymentMethodChange={
+setPaymentMethod
+}
+
+
+
+onSubmitOrder={
+handleSubmitOrder
+}
+
+
+
+loading={
+loading
+}
+
+
+
+/>
+
+);
+
 
 }
