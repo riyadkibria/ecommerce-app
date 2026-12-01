@@ -1,59 +1,97 @@
 "use client";
 
 
-import {
-  useState
-} from "react";
-
-
-import {
-  getDistricts,
-  getAreas
-} from "@/app/actions/shipping/location";
-
-
-
-
-
 interface Division {
-
-  id:string;
-
-  name:string;
-
+  id: string;
+  name: string;
 }
-
 
 
 interface District {
-
-  id:string;
-
-  name:string;
-
+  id: string;
+  name: string;
 }
-
 
 
 interface Area {
-
-  id:string;
-
-  name:string;
-
-  redx_area_id:number | null;
-
-  post_code:string | null;
-
+  id: string;
+  name: string;
+  redx_area_id: number | null;
+  post_code: string | null;
 }
 
 
+type PaymentMethod =
+  | "COD"
+  | "ONLINE";
 
 
 
 interface ShippingFormProps {
 
+
   divisions: Division[];
+
+  districts: District[];
+
+  areas: Area[];
+
+
+
+  selectedDivision: string;
+
+  selectedDistrict: string;
+
+  selectedArea: string;
+
+
+
+  paymentMethod: PaymentMethod;
+
+
+
+  buttonLabel: string;
+
+
+
+
+  name: string;
+
+  phone: string;
+
+  address: string;
+
+
+
+
+  onNameChange: (value:string)=>void;
+
+  onPhoneChange: (value:string)=>void;
+
+  onAddressChange: (value:string)=>void;
+
+
+
+
+  onDivisionChange: (value:string)=>void;
+
+  onDistrictChange: (value:string)=>void;
+
+  onAreaChange: (value:string)=>void;
+
+
+
+
+  onPaymentMethodChange:
+  (method:PaymentMethod)=>void;
+
+
+
+  onSubmitOrder: ()=>void;
+
+
+
+  loading:boolean;
 
 }
 
@@ -63,129 +101,69 @@ interface ShippingFormProps {
 
 export default function ShippingForm({
 
-  divisions
+  divisions,
 
-}:ShippingFormProps) {
+  districts,
 
+  areas,
 
 
-  const [delivery,setDelivery] =
-  useState("standard");
+  selectedDivision,
 
+  selectedDistrict,
 
+  selectedArea,
 
-  const [districts,setDistricts] =
-  useState<District[]>([]);
 
+  paymentMethod,
 
 
-  const [areas,setAreas] =
-  useState<Area[]>([]);
+  buttonLabel,
 
 
 
-  const [selectedDivision,setSelectedDivision] =
-  useState("");
+  name,
 
+  phone,
 
+  address,
 
-  const [selectedDistrict,setSelectedDistrict] =
-  useState("");
 
 
+  onNameChange,
 
-  const [selectedArea,setSelectedArea] =
-  useState("");
+  onPhoneChange,
 
+  onAddressChange,
 
 
 
+  onDivisionChange,
 
-  async function handleDivisionChange(
-    divisionId:string
-  ){
+  onDistrictChange,
 
+  onAreaChange,
 
-    setSelectedDivision(
-      divisionId
-    );
 
 
-    setSelectedDistrict("");
+  onPaymentMethodChange,
 
-    setSelectedArea("");
 
-    setDistricts([]);
+  onSubmitOrder,
 
-    setAreas([]);
 
+  loading,
 
 
-
-    const data =
-    await getDistricts(
-      divisionId
-    );
-
-
-
-    setDistricts(
-      data
-    );
-
-
-  }
-
-
-
-
-
-
-
-
-  async function handleDistrictChange(
-    districtId:string
-  ){
-
-
-    setSelectedDistrict(
-      districtId
-    );
-
-
-    setSelectedArea("");
-
-    setAreas([]);
-
-
-
-
-    const data =
-    await getAreas(
-      districtId
-    );
-
-
-
-    setAreas(
-      data
-    );
-
-
-  }
-
-
-
+}:ShippingFormProps){
 
 
 
   const selectedAreaData =
   areas.find(
-    area =>
+    (area)=>
     area.id === selectedArea
   );
-
-
 
 
 
@@ -196,23 +174,16 @@ export default function ShippingForm({
 
 
 
-      {/* DEBUG */}
 
-      <div className="
-        rounded-lg
-        bg-gray-100
-        p-3
-        text-sm
-      ">
+
+      <div className="rounded-lg bg-gray-100 p-3 text-sm">
 
         Available Divisions:
-
         {" "}
-
         {divisions.length}
 
-
       </div>
+
 
 
 
@@ -223,49 +194,81 @@ export default function ShippingForm({
       {/* Customer Information */}
 
 
+
       <div>
 
 
-        <h3 className="
-          mb-4
-          text-lg
-          font-semibold
-        ">
+        <h3 className="mb-4 text-lg font-semibold">
+
           Customer Information
+
         </h3>
 
 
 
-        <div className="
-          grid
-          gap-4
-          md:grid-cols-2
-        ">
+
+
+        <div className="grid gap-4 md:grid-cols-2">
+
 
 
           <input
+
             type="text"
+
+            value={name}
+
+            onChange={(e)=>
+              onNameChange(
+                e.target.value
+              )
+            }
+
             placeholder="Full Name"
+
+
             className="
               rounded-lg
               border
               px-4
               py-3
             "
+
           />
+
+
+
 
 
 
           <input
+
             type="tel"
+
+
+            value={phone}
+
+
+            onChange={(e)=>
+              onPhoneChange(
+                e.target.value
+              )
+            }
+
+
             placeholder="Phone Number"
+
+
             className="
               rounded-lg
               border
               px-4
               py-3
             "
+
           />
+
+
 
 
         </div>
@@ -280,18 +283,19 @@ export default function ShippingForm({
 
 
 
+
       {/* Shipping Address */}
+
 
 
       <div>
 
 
-        <h3 className="
-          mb-4
-          text-lg
-          font-semibold
-        ">
+
+        <h3 className="mb-4 text-lg font-semibold">
+
           Shipping Address
+
         </h3>
 
 
@@ -304,19 +308,21 @@ export default function ShippingForm({
 
 
 
-          {/* Division */}
-
 
           <select
 
+
             value={selectedDivision}
 
-            onChange={
-              e =>
-              handleDivisionChange(
+
+            onChange={(e)=>
+
+              onDivisionChange(
                 e.target.value
               )
+
             }
+
 
             className="
               w-full
@@ -326,18 +332,23 @@ export default function ShippingForm({
               py-3
             "
 
+
           >
 
 
             <option value="">
+
               Select Division
+
             </option>
+
 
 
 
             {
               divisions.map(
-                division => (
+                (division)=>(
+
 
                   <option
 
@@ -345,20 +356,23 @@ export default function ShippingForm({
                       division.id
                     }
 
+
                     value={
                       division.id
                     }
+
 
                   >
 
                     {division.name}
 
+
                   </option>
+
 
                 )
               )
             }
-
 
 
           </select>
@@ -371,24 +385,24 @@ export default function ShippingForm({
 
 
 
-          {/* District */}
-
-
-
           <select
+
 
             value={selectedDistrict}
 
-            onChange={
-              e =>
-              handleDistrictChange(
+
+            disabled={!selectedDivision}
+
+
+
+            onChange={(e)=>
+
+              onDistrictChange(
                 e.target.value
               )
+
             }
 
-            disabled={
-              !selectedDivision
-            }
 
             className="
               w-full
@@ -398,18 +412,24 @@ export default function ShippingForm({
               py-3
             "
 
+
           >
 
 
             <option value="">
+
               Select District
+
             </option>
+
+
 
 
 
             {
               districts.map(
-                district => (
+                (district)=>(
+
 
                   <option
 
@@ -417,13 +437,16 @@ export default function ShippingForm({
                       district.id
                     }
 
+
                     value={
                       district.id
                     }
 
+
                   >
 
                     {district.name}
+
 
                   </option>
 
@@ -441,10 +464,6 @@ export default function ShippingForm({
 
 
 
-
-
-
-          {/* Area */}
 
 
 
@@ -454,17 +473,16 @@ export default function ShippingForm({
             value={selectedArea}
 
 
-            onChange={
-              e =>
-              setSelectedArea(
+            disabled={!selectedDistrict}
+
+
+
+            onChange={(e)=>
+
+              onAreaChange(
                 e.target.value
               )
-            }
 
-
-
-            disabled={
-              !selectedDistrict
             }
 
 
@@ -483,7 +501,9 @@ export default function ShippingForm({
 
 
             <option value="">
+
               Select Area
+
             </option>
 
 
@@ -492,7 +512,7 @@ export default function ShippingForm({
 
             {
               areas.map(
-                area => (
+                (area)=>(
 
 
                   <option
@@ -501,13 +521,16 @@ export default function ShippingForm({
                       area.id
                     }
 
+
                     value={
                       area.id
                     }
 
+
                   >
 
                     {area.name}
+
 
                   </option>
 
@@ -518,9 +541,11 @@ export default function ShippingForm({
 
 
 
-
-
           </select>
+
+
+
+
 
 
 
@@ -529,12 +554,9 @@ export default function ShippingForm({
           {
             selectedAreaData && (
 
-              <div className="
-                rounded-lg
-                bg-gray-100
-                p-3
-                text-sm
-              ">
+
+              <div className="rounded-lg bg-gray-100 p-3 text-sm">
+
 
                 RedX Area ID:
 
@@ -547,6 +569,7 @@ export default function ShippingForm({
 
               </div>
 
+
             )
           }
 
@@ -557,11 +580,30 @@ export default function ShippingForm({
 
 
 
+
           <textarea
+
+
+            value={address}
+
+
+
+            onChange={(e)=>
+
+              onAddressChange(
+                e.target.value
+              )
+
+            }
+
 
             placeholder="Full Address"
 
+
+
             rows={4}
+
+
 
             className="
               w-full
@@ -571,7 +613,9 @@ export default function ShippingForm({
               py-3
             "
 
+
           />
+
 
 
 
@@ -588,7 +632,7 @@ export default function ShippingForm({
 
 
 
-      {/* Delivery Method */}
+      {/* Payment Method */}
 
 
 
@@ -596,21 +640,17 @@ export default function ShippingForm({
 
 
 
-        <h3 className="
-          mb-4
-          text-lg
-          font-semibold
-        ">
-          Delivery Method
+        <h3 className="mb-4 text-lg font-semibold">
+
+          Payment Method
+
         </h3>
 
 
 
 
 
-        <div className="
-          space-y-3
-        ">
+        <div className="space-y-3">
 
 
 
@@ -630,20 +670,26 @@ export default function ShippingForm({
 
             <input
 
+
               type="radio"
 
-              value="standard"
+
+              name="payment"
+
 
               checked={
-                delivery==="standard"
+                paymentMethod==="COD"
               }
 
-              onChange={
-                e =>
-                setDelivery(
-                  e.target.value
+
+              onChange={()=>
+
+                onPaymentMethodChange(
+                  "COD"
                 )
+
               }
+
 
             />
 
@@ -651,18 +697,10 @@ export default function ShippingForm({
 
             <span>
 
-              Standard Delivery
-
-              <br/>
-
-              <small className="text-gray-500">
-
-                3-5 days
-
-              </small>
-
+              Cash On Delivery (COD)
 
             </span>
+
 
 
           </label>
@@ -674,6 +712,7 @@ export default function ShippingForm({
 
 
 
+
           <label className="
             flex
             cursor-pointer
@@ -688,20 +727,26 @@ export default function ShippingForm({
 
             <input
 
+
               type="radio"
 
-              value="express"
+
+              name="payment"
+
 
               checked={
-                delivery==="express"
+                paymentMethod==="ONLINE"
               }
 
-              onChange={
-                e =>
-                setDelivery(
-                  e.target.value
+
+              onChange={()=>
+
+                onPaymentMethodChange(
+                  "ONLINE"
                 )
+
               }
+
 
             />
 
@@ -709,18 +754,10 @@ export default function ShippingForm({
 
             <span>
 
-              Express Delivery
-
-              <br/>
-
-              <small className="text-gray-500">
-
-                1-2 days
-
-              </small>
-
+              Pay Online
 
             </span>
+
 
 
           </label>
@@ -734,6 +771,7 @@ export default function ShippingForm({
 
 
       </div>
+
 
 
 
@@ -744,7 +782,21 @@ export default function ShippingForm({
 
       <button
 
+
         type="button"
+
+
+        onClick={
+          onSubmitOrder
+        }
+
+
+
+        disabled={
+          loading
+        }
+
+
 
         className="
           w-full
@@ -753,14 +805,31 @@ export default function ShippingForm({
           py-3
           font-medium
           text-white
+          disabled:opacity-50
         "
+
 
       >
 
-        Continue To Payment
+
+
+        {
+          loading
+
+          ?
+
+          "Processing..."
+
+          :
+
+          buttonLabel
+        }
+
 
 
       </button>
+
+
 
 
 
