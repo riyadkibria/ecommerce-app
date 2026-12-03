@@ -1,18 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+
 import { validateSSLPayment } from "@/lib/sslcommerz";
 
+import { createRedXParcel } from "@/app/actions/redx/create-Parcel";
+
+import { getCart } from "@/app/actions/cart/cart";
+
+
 export async function GET() {
+
   return NextResponse.json({
-    message: "SSL Success Route Working",
+    message:
+      "SSL Success Route Working",
   });
+
 }
+
+
+
+
 
 export async function POST(
   request: NextRequest
 ) {
+
   try {
+
+
     /*
     =========================
     1. Read Callback Data
@@ -22,17 +38,34 @@ export async function POST(
     const formData =
       await request.formData();
 
+
     const valId =
-      formData.get("val_id")?.toString();
+      formData
+        .get("val_id")
+        ?.toString();
+
 
     const tranId =
-      formData.get("tran_id")?.toString();
+      formData
+        .get("tran_id")
+        ?.toString();
 
-    if (!valId || !tranId) {
+
+
+    if (
+      !valId ||
+      !tranId
+    ) {
+
       throw new Error(
         "Missing val_id or tran_id."
       );
+
     }
+
+
+
+
 
     /*
     =========================
@@ -40,17 +73,30 @@ export async function POST(
     =========================
     */
 
+
     const validation =
-      await validateSSLPayment(valId);
+      await validateSSLPayment(
+        valId
+      );
+
+
 
     if (
       validation.status !== "VALID" &&
       validation.status !== "VALIDATED"
     ) {
+
       throw new Error(
         "Payment validation failed."
       );
+
     }
+
+
+
+
+
+
 
     /*
     =========================
@@ -58,8 +104,15 @@ export async function POST(
     =========================
     */
 
+
     const supabase =
       await createClient();
+
+
+
+
+
+
 
     /*
     =========================
@@ -67,23 +120,46 @@ export async function POST(
     =========================
     */
 
+
     const {
       data: payment,
       error: paymentError,
-    } = await supabase
+
+    } =
+    await supabase
+
       .from("payments")
+
       .select("*")
+
       .eq(
         "transaction_id",
         tranId
       )
+
       .single();
 
-    if (paymentError || !payment) {
+
+
+
+    if (
+      paymentError ||
+      !payment
+    ) {
+
       throw new Error(
         "Payment not found."
       );
+
     }
+
+
+
+
+
+
+
+
 
     /*
     =========================
@@ -91,14 +167,29 @@ export async function POST(
     =========================
     */
 
-    if (payment.status === "paid") {
+
+    if (
+      payment.status === "paid"
+    ) {
+
       return NextResponse.redirect(
+
         new URL(
           "/payment/success",
           request.url
         )
+
       );
+
     }
+
+
+
+
+
+
+
+
 
     /*
     =========================
@@ -106,12 +197,19 @@ export async function POST(
     =========================
     */
 
+
     const {
-      error: updatePaymentError,
-    } = await supabase
+      error:updatePaymentError,
+
+    } =
+    await supabase
+
       .from("payments")
+
       .update({
-        status: "paid",
+
+        status:
+          "paid",
 
         validation_id:
           valId,
@@ -124,20 +222,35 @@ export async function POST(
 
         paid_at:
           new Date()
-            .toISOString(),
+          .toISOString(),
 
         updated_at:
           new Date()
-            .toISOString(),
+          .toISOString(),
+
       })
+
       .eq(
         "id",
         payment.id
       );
 
-    if (updatePaymentError) {
+
+
+
+    if(updatePaymentError){
+
       throw updatePaymentError;
+
     }
+
+
+
+
+
+
+
+
 
     /*
     =========================
@@ -145,11 +258,19 @@ export async function POST(
     =========================
     */
 
+
     const {
-      error: orderError,
-    } = await supabase
+      data: order,
+
+      error:orderError,
+
+    } =
+    await supabase
+
       .from("orders")
+
       .update({
+
         payment_status:
           "paid",
 
@@ -158,42 +279,282 @@ export async function POST(
 
         updated_at:
           new Date()
-            .toISOString(),
+          .toISOString(),
+
       })
+
       .eq(
         "id",
         payment.order_id
+      )
+
+      .select()
+
+      .single();
+
+
+
+
+    if(orderError || !order){
+
+      throw orderError ??
+      new Error(
+        "Order update failed"
       );
 
-    if (orderError) {
-      throw orderError;
     }
+
+
+
+
+
+
+
+
 
     /*
     =========================
-    8. Redirect
+    8. Create Shipment
     =========================
     */
 
+
+    const {
+      data: shipment,
+
+      error:shipmentError,
+
+    } =
+    await supabase
+
+      .from("shipments")
+
+      .insert({
+
+        order_id:
+          order.id,
+
+        courier:
+          "RedX",
+
+        shipping_status:
+          "pending",
+
+      })
+
+      .select()
+
+      .single();
+
+
+
+
+    if(
+      shipmentError ||
+      !shipment
+    ){
+
+      throw shipmentError ??
+      new Error(
+        "Shipment creation failed"
+      );
+
+    }
+
+
+
+
+
+
+
+
+
+    /*
+    =========================
+    9. Create RedX Parcel
+    =========================
+    */
+
+
+    const {
+      data: area,
+
+      error:areaError,
+
+    } =
+    await supabase
+
+      .from("areas")
+
+      .select(
+        "name,redx_area_id"
+      )
+
+      .eq(
+        "id",
+        order.area_id
+      )
+
+      .single();
+
+
+
+
+
+    if(
+      areaError ||
+      !area?.redx_area_id
+    ){
+
+      throw new Error(
+        "RedX area not found"
+      );
+
+    }
+
+
+
+
+
+
+
+
+    await createRedXParcel({
+
+      shipmentId:
+        shipment.id,
+
+
+      orderId:
+        order.id,
+
+
+      invoice:
+        order.order_number,
+
+
+      customerName:
+        order.customer_name,
+
+
+      customerPhone:
+        order.customer_phone,
+
+
+      customerAddress:
+        order.address,
+
+
+      deliveryArea:
+        area.name,
+
+
+      deliveryAreaId:
+        Number(
+          area.redx_area_id
+        ),
+
+
+      cashCollectionAmount:
+        order.total,
+
+
+      parcelWeight:
+        1,
+
+
+      value:
+        order.total,
+
+
+    });
+
+
+
+
+
+
+
+
+
+    /*
+    =========================
+    10. Clear Cart
+    =========================
+    */
+
+
+    const cart =
+      await getCart();
+
+
+
+    await supabase
+
+      .from("cart_items")
+
+      .delete()
+
+      .eq(
+        "cart_id",
+        cart.id
+      );
+
+
+
+
+
+
+
+
+
+    /*
+    =========================
+    11. Redirect
+    =========================
+    */
+
+
     return NextResponse.redirect(
+
       new URL(
         "/payment/success",
         request.url
       ),
+
       303
+
     );
-  } catch (error) {
+
+
+
+
+
+
+  }
+
+  catch(error){
+
+
     console.error(
       "SSL SUCCESS ERROR",
       error
     );
 
+
+
     return NextResponse.redirect(
+
       new URL(
         "/payment/fail",
         request.url
       ),
+
       303
+
     );
+
+
   }
+
 }
