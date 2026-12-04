@@ -1,8 +1,9 @@
-import { connection } from "next/server";
 
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getOrderSummary } from "@/app/services/order/get-order-summary";
+
+export const instant = false;
 
 interface Props {
   searchParams: Promise<{
