@@ -1,664 +1,343 @@
 "use client";
 
-
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import ShippingForm from "./ShippingForm";
-
 
 import {
   getDistricts,
   getAreas,
 } from "@/app/actions/shipping/location";
 
-
 import {
   createCODOrder,
 } from "@/app/actions/order/create-order";
-
 
 import {
   createOnlineOrder,
 } from "@/app/actions/payment/create-online-order";
 
-
-
-
-
 interface Division {
-  id:string;
-  name:string;
+  id: string;
+  name: string;
 }
-
 
 interface District {
-  id:string;
-  name:string;
+  id: string;
+  name: string;
 }
-
 
 interface Area {
-  id:string;
-  name:string;
-  redx_area_id:number|null;
-  post_code:string|null;
+  id: string;
+  name: string;
+  redx_area_id: number | null;
+  post_code: string | null;
 }
-
-
 
 interface Props {
-  divisions:Division[];
+  divisions: Division[];
 }
-
-
-
 
 type PaymentMethod =
   | "COD"
   | "ONLINE";
 
-
-
-
-
 interface OrderResult {
-
-  success:boolean;
-
-  orderId:string;
-
-  gatewayUrl?:string;
-
+  success: boolean;
+  orderId: string;
+  gatewayUrl?: string;
 }
-
-
-
-
-
-
 
 export default function ShippingFormLogic({
   divisions,
-}:Props){
+}: Props) {
 
+  const router = useRouter();
 
+  const [paymentMethod, setPaymentMethod] =
+    useState<PaymentMethod>("COD");
 
-const router =
-  useRouter();
+  const [name, setName] =
+    useState("");
 
+  const [phone, setPhone] =
+    useState("");
 
+  const [address, setAddress] =
+    useState("");
 
+  const [districts, setDistricts] =
+    useState<District[]>([]);
 
+  const [areas, setAreas] =
+    useState<Area[]>([]);
 
-const [paymentMethod,setPaymentMethod]
-=
-useState<PaymentMethod>("COD");
+  const [selectedDivision, setSelectedDivision] =
+    useState("");
 
+  const [selectedDistrict, setSelectedDistrict] =
+    useState("");
 
+  const [selectedArea, setSelectedArea] =
+    useState("");
 
-const [name,setName]
-=
-useState("");
+  const [loading, setLoading] =
+    useState(false);
 
+  async function handleDivisionChange(
+    divisionId: string
+  ) {
 
+    setSelectedDivision(divisionId);
 
-const [phone,setPhone]
-=
-useState("");
+    setSelectedDistrict("");
+    setSelectedArea("");
 
+    setDistricts([]);
+    setAreas([]);
 
+    if (!divisionId) return;
 
-const [address,setAddress]
-=
-useState("");
+    const data =
+      await getDistricts(divisionId);
 
+    setDistricts(data);
+  }
 
+  async function handleDistrictChange(
+    districtId: string
+  ) {
 
-const [districts,setDistricts]
-=
-useState<District[]>([]);
+    setSelectedDistrict(districtId);
 
+    setSelectedArea("");
 
+    setAreas([]);
 
-const [areas,setAreas]
-=
-useState<Area[]>([]);
+    if (!districtId) return;
 
+    const data =
+      await getAreas(districtId);
 
+    setAreas(data);
+  }
 
-const [selectedDivision,setSelectedDivision]
-=
-useState("");
+  async function handleSubmitOrder() {
 
+    try {
 
+      setLoading(true);
 
-const [selectedDistrict,setSelectedDistrict]
-=
-useState("");
+      const baseOrderInput = {
 
+        name: name.trim(),
 
+        phone: phone.trim(),
 
-const [selectedArea,setSelectedArea]
-=
-useState("");
+        address: address.trim(),
 
+        divisionId: selectedDivision,
 
+        districtId: selectedDistrict,
 
-const [loading,setLoading]
-=
-useState(false);
+        areaId: selectedArea,
 
+      };
 
+      if (
 
+        !baseOrderInput.name ||
 
+        !baseOrderInput.phone ||
 
+        !baseOrderInput.address ||
 
+        !baseOrderInput.divisionId ||
 
+        !baseOrderInput.districtId ||
 
+        !baseOrderInput.areaId
 
+      ) {
 
-async function handleDivisionChange(
-divisionId:string
-){
+        alert(
+          "Please complete all fields"
+        );
 
+        return;
+      }
 
-setSelectedDivision(
- divisionId
-);
+      let result:
+        OrderResult | null = null;
 
+      /*
+      =====================
+      COD
+      =====================
+      */
 
-setSelectedDistrict("");
+      if (
+        paymentMethod === "COD"
+      ) {
 
-setSelectedArea("");
+        result =
+          await createCODOrder({
 
-setDistricts([]);
+            ...baseOrderInput,
 
-setAreas([]);
+            paymentMethod: "COD"
 
+          });
 
+      }
 
-if(!divisionId)
-return;
+      /*
+      =====================
+      ONLINE
+      =====================
+      */
 
+      else {
 
+        result =
+          await createOnlineOrder({
 
-const data =
-await getDistricts(
- divisionId
-);
+            ...baseOrderInput,
 
+            paymentMethod: "ONLINE"
 
-setDistricts(
- data
-);
+          });
 
+      }
 
-}
+      console.log(
+        "ORDER RESULT",
+        result
+      );
 
+      if (
+        !result ||
+        !result.success
+      ) {
 
+        throw new Error(
+          "Order failed"
+        );
 
+      }
 
+      /*
+      =====================
+      ONLINE PAYMENT
+      =====================
+      */
 
+      if (
 
+        paymentMethod === "ONLINE"
 
+        &&
 
+        result.gatewayUrl
 
-async function handleDistrictChange(
-districtId:string
-){
+      ) {
 
+        window.location.href =
+          result.gatewayUrl;
 
-setSelectedDistrict(
- districtId
-);
+        return;
 
+      }
 
-setSelectedArea("");
+      /*
+      =====================
+      COD SUCCESS PAGE
+      =====================
+      */
 
-setAreas([]);
+      router.push(
+        `/payment/success?order=${result.orderId}`
+      );
 
+    }
 
+    catch (error) {
 
-if(!districtId)
-return;
+      console.error(error);
 
+      alert(
+        "Order failed"
+      );
 
+    }
 
-const data =
-await getAreas(
- districtId
-);
+    finally {
 
+      setLoading(false);
 
-setAreas(
- data
-);
+    }
 
+  }
 
-}
+  const buttonLabel =
 
+    paymentMethod === "COD"
 
+      ?
 
+      "Place COD Order"
 
+      :
 
+      "Continue To Online Payment";
 
+  return (
 
+    <ShippingForm
 
+      divisions={divisions}
 
-async function handleSubmitOrder(){
+      districts={districts}
 
+      areas={areas}
 
-try{
+      selectedDivision={selectedDivision}
 
+      selectedDistrict={selectedDistrict}
 
-setLoading(true);
+      selectedArea={selectedArea}
 
+      paymentMethod={paymentMethod}
 
+      buttonLabel={buttonLabel}
 
+      name={name}
 
+      phone={phone}
 
-const baseOrderInput = {
+      address={address}
 
+      onNameChange={setName}
 
-name:
- name.trim(),
+      onPhoneChange={setPhone}
 
+      onAddressChange={setAddress}
 
-phone:
- phone.trim(),
+      onDivisionChange={handleDivisionChange}
 
+      onDistrictChange={handleDistrictChange}
 
-address:
- address.trim(),
+      onAreaChange={setSelectedArea}
 
+      onPaymentMethodChange={setPaymentMethod}
 
-divisionId:
- selectedDivision,
+      onSubmitOrder={handleSubmitOrder}
 
+      loading={loading}
 
-districtId:
- selectedDistrict,
+    />
 
-
-areaId:
- selectedArea,
-
-
-};
-
-
-
-
-
-
-if(
-
-!baseOrderInput.name ||
-
-!baseOrderInput.phone ||
-
-!baseOrderInput.address ||
-
-!baseOrderInput.divisionId ||
-
-!baseOrderInput.districtId ||
-
-!baseOrderInput.areaId
-
-){
-
-alert(
-"Please complete all fields"
-);
-
-
-return;
-
-}
-
-
-
-
-
-
-
-
-let result:
-OrderResult | null = null;
-
-
-
-
-
-
-
-
-/*
-=====================
-COD
-=====================
-*/
-
-
-if(
-paymentMethod==="COD"
-){
-
-
-result =
-await createCODOrder({
-
-...baseOrderInput,
-
-paymentMethod:"COD"
-
-});
-
-
-}
-
-
-
-
-
-
-
-
-
-/*
-=====================
-ONLINE
-=====================
-*/
-
-
-else{
-
-
-result =
-await createOnlineOrder({
-
-...baseOrderInput,
-
-paymentMethod:"ONLINE"
-
-});
-
-
-}
-
-
-
-
-
-
-
-
-
-console.log(
-"ORDER RESULT",
-result
-);
-
-
-
-
-
-
-
-if(
-!result ||
-!result.success
-){
-
-throw new Error(
-"Order failed"
-);
-
-}
-
-
-
-
-
-
-
-
-
-/*
-=====================
-SSL REDIRECT
-=====================
-*/
-
-
-if(
-
-paymentMethod==="ONLINE"
-
-&&
-
-result.gatewayUrl
-
-){
-
-
-window.location.href =
-result.gatewayUrl;
-
-
-return;
-
-}
-
-
-
-
-
-
-
-
-/*
-=====================
-COD ORDER PAGE
-=====================
-*/
-
-
-if(
-paymentMethod==="COD"
-){
-
-
-router.push(
-`/orders/${result.orderId}`
-);
-
-
-}
-
-
-
-}
-
-catch(error){
-
-
-console.error(
-error
-);
-
-
-alert(
-"Order failed"
-);
-
-
-}
-
-finally{
-
-
-setLoading(false);
-
-
-}
-
-
-}
-
-
-
-
-
-
-
-
-
-const buttonLabel =
-
-paymentMethod==="COD"
-
-?
-
-"Place COD Order"
-
-:
-
-"Continue To Online Payment";
-
-
-
-
-
-
-
-
-
-return (
-
-<ShippingForm
-
-
-divisions={
-divisions
-}
-
-
-districts={
-districts
-}
-
-
-areas={
-areas
-}
-
-
-
-selectedDivision={
-selectedDivision
-}
-
-
-selectedDistrict={
-selectedDistrict
-}
-
-
-selectedArea={
-selectedArea
-}
-
-
-
-paymentMethod={
-paymentMethod
-}
-
-
-
-buttonLabel={
-buttonLabel
-}
-
-
-
-
-name={
-name
-}
-
-
-phone={
-phone
-}
-
-
-address={
-address
-}
-
-
-
-
-onNameChange={
-setName
-}
-
-
-onPhoneChange={
-setPhone
-}
-
-
-onAddressChange={
-setAddress
-}
-
-
-
-
-onDivisionChange={
-handleDivisionChange
-}
-
-
-
-onDistrictChange={
-handleDistrictChange
-}
-
-
-
-onAreaChange={
-setSelectedArea
-}
-
-
-
-onPaymentMethodChange={
-setPaymentMethod
-}
-
-
-
-onSubmitOrder={
-handleSubmitOrder
-}
-
-
-
-loading={
-loading
-}
-
-
-
-/>
-
-);
-
+  );
 
 }

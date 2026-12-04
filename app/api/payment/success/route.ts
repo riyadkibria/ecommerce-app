@@ -4,16 +4,19 @@ import { createClient } from "@/lib/supabase/server";
 
 import { validateSSLPayment } from "@/lib/sslcommerz";
 
-import { createRedXParcel } from "@/app/actions/redx/create-Parcel";
+import { createRedXParcel } 
+from "@/app/actions/redx/create-Parcel";
 
-import { getCart } from "@/app/actions/cart/cart";
+
 
 
 export async function GET() {
 
   return NextResponse.json({
+
     message:
       "SSL Success Route Working",
+
   });
 
 }
@@ -26,12 +29,13 @@ export async function POST(
   request: NextRequest
 ) {
 
+
   try {
 
 
     /*
     =========================
-    1. Read Callback Data
+    1. Read SSL Callback
     =========================
     */
 
@@ -39,29 +43,33 @@ export async function POST(
       await request.formData();
 
 
+
     const valId =
       formData
-        .get("val_id")
-        ?.toString();
+      .get("val_id")
+      ?.toString();
+
 
 
     const tranId =
       formData
-        .get("tran_id")
-        ?.toString();
+      .get("tran_id")
+      ?.toString();
 
 
 
-    if (
+
+    if(
       !valId ||
       !tranId
-    ) {
+    ){
 
       throw new Error(
-        "Missing val_id or tran_id."
+        "Missing val_id or tran_id"
       );
 
     }
+
 
 
 
@@ -73,7 +81,6 @@ export async function POST(
     =========================
     */
 
-
     const validation =
       await validateSSLPayment(
         valId
@@ -81,13 +88,13 @@ export async function POST(
 
 
 
-    if (
+    if(
       validation.status !== "VALID" &&
       validation.status !== "VALIDATED"
-    ) {
+    ){
 
       throw new Error(
-        "Payment validation failed."
+        "Payment validation failed"
       );
 
     }
@@ -104,9 +111,9 @@ export async function POST(
     =========================
     */
 
-
     const supabase =
       await createClient();
+
 
 
 
@@ -122,38 +129,39 @@ export async function POST(
 
 
     const {
-      data: payment,
-      error: paymentError,
+
+      data:payment,
+
+      error:paymentError
 
     } =
     await supabase
 
-      .from("payments")
+    .from("payments")
 
-      .select("*")
+    .select("*")
 
-      .eq(
-        "transaction_id",
-        tranId
-      )
+    .eq(
+      "transaction_id",
+      tranId
+    )
 
-      .single();
-
-
+    .single();
 
 
-    if (
+
+
+
+    if(
       paymentError ||
       !payment
-    ) {
+    ){
 
       throw new Error(
-        "Payment not found."
+        "Payment not found"
       );
 
     }
-
-
 
 
 
@@ -168,22 +176,25 @@ export async function POST(
     */
 
 
-    if (
+    if(
       payment.status === "paid"
-    ) {
+    ){
 
       return NextResponse.redirect(
 
         new URL(
-          "/payment/success",
+
+          `/payment/success?order=${payment.order_id}`,
+
           request.url
-        )
+
+        ),
+
+        303
 
       );
 
     }
-
-
 
 
 
@@ -199,41 +210,43 @@ export async function POST(
 
 
     const {
-      error:updatePaymentError,
+
+      error:updatePaymentError
 
     } =
+
     await supabase
 
-      .from("payments")
+    .from("payments")
 
-      .update({
+    .update({
 
-        status:
-          "paid",
+      status:
+        "paid",
 
-        validation_id:
-          valId,
+      validation_id:
+        valId,
 
-        currency:
-          validation.currency,
+      currency:
+        validation.currency,
 
-        gateway_response:
-          validation,
+      gateway_response:
+        validation,
 
-        paid_at:
-          new Date()
-          .toISOString(),
+      paid_at:
+        new Date()
+        .toISOString(),
 
-        updated_at:
-          new Date()
-          .toISOString(),
+      updated_at:
+        new Date()
+        .toISOString(),
 
-      })
+    })
 
-      .eq(
-        "id",
-        payment.id
-      );
+    .eq(
+      "id",
+      payment.id
+    );
 
 
 
@@ -250,8 +263,6 @@ export async function POST(
 
 
 
-
-
     /*
     =========================
     7. Update Order
@@ -260,42 +271,48 @@ export async function POST(
 
 
     const {
-      data: order,
 
-      error:orderError,
+      data:order,
+
+      error:orderError
 
     } =
+
     await supabase
 
-      .from("orders")
+    .from("orders")
 
-      .update({
+    .update({
 
-        payment_status:
-          "paid",
+      payment_status:
+        "paid",
 
-        order_status:
-          "confirmed",
+      order_status:
+        "confirmed",
 
-        updated_at:
-          new Date()
-          .toISOString(),
+      updated_at:
+        new Date()
+        .toISOString(),
 
-      })
+    })
 
-      .eq(
-        "id",
-        payment.order_id
-      )
+    .eq(
+      "id",
+      payment.order_id
+    )
 
-      .select()
+    .select()
 
-      .single();
-
-
+    .single();
 
 
-    if(orderError || !order){
+
+
+
+    if(
+      orderError ||
+      !order
+    ){
 
       throw orderError ??
       new Error(
@@ -303,7 +320,6 @@ export async function POST(
       );
 
     }
-
 
 
 
@@ -320,31 +336,34 @@ export async function POST(
 
 
     const {
-      data: shipment,
 
-      error:shipmentError,
+      data:shipment,
+
+      error:shipmentError
 
     } =
+
     await supabase
 
-      .from("shipments")
+    .from("shipments")
 
-      .insert({
+    .insert({
 
-        order_id:
-          order.id,
+      order_id:
+        order.id,
 
-        courier:
-          "RedX",
+      courier:
+        "RedX",
 
-        shipping_status:
-          "pending",
+      shipping_status:
+        "pending",
 
-      })
+    })
 
-      .select()
+    .select()
 
-      .single();
+    .single();
+
 
 
 
@@ -368,7 +387,6 @@ export async function POST(
 
 
 
-
     /*
     =========================
     9. Create RedX Parcel
@@ -377,25 +395,27 @@ export async function POST(
 
 
     const {
-      data: area,
 
-      error:areaError,
+      data:area,
+
+      error:areaError
 
     } =
+
     await supabase
 
-      .from("areas")
+    .from("areas")
 
-      .select(
-        "name,redx_area_id"
-      )
+    .select(
+      "name,redx_area_id"
+    )
 
-      .eq(
-        "id",
-        order.area_id
-      )
+    .eq(
+      "id",
+      order.area_id
+    )
 
-      .single();
+    .single();
 
 
 
@@ -417,55 +437,42 @@ export async function POST(
 
 
 
-
-
     await createRedXParcel({
 
       shipmentId:
         shipment.id,
 
-
       orderId:
         order.id,
-
 
       invoice:
         order.order_number,
 
-
       customerName:
         order.customer_name,
-
 
       customerPhone:
         order.customer_phone,
 
-
       customerAddress:
         order.address,
 
-
       deliveryArea:
         area.name,
-
 
       deliveryAreaId:
         Number(
           area.redx_area_id
         ),
 
-
       cashCollectionAmount:
         order.total,
-
 
       parcelWeight:
         1,
 
-
       value:
         order.total,
-
 
     });
 
@@ -479,17 +486,64 @@ export async function POST(
 
     /*
     =========================
-    10. Clear Cart
+    10. Clear User Cart
     =========================
     */
 
 
-    const cart =
-      await getCart();
+    const {
 
+      data:cart,
 
+      error:cartError
+
+    } =
 
     await supabase
+
+    .from("carts")
+
+    .select("id")
+
+    .eq(
+      "user_id",
+      order.user_id
+    )
+
+    .eq(
+      "status",
+      "active"
+    )
+
+    .single();
+
+
+
+
+
+    if(cartError){
+
+      console.error(
+        "CART FIND ERROR",
+        cartError
+      );
+
+    }
+
+
+
+
+
+    if(cart){
+
+
+      const {
+
+        error:clearError
+
+      } =
+
+      await supabase
 
       .from("cart_items")
 
@@ -499,6 +553,17 @@ export async function POST(
         "cart_id",
         cart.id
       );
+
+
+
+
+      if(clearError){
+
+        throw clearError;
+
+      }
+
+    }
 
 
 
@@ -518,8 +583,11 @@ export async function POST(
     return NextResponse.redirect(
 
       new URL(
-        "/payment/success",
+
+        `/payment/success?order=${order.id}`,
+
         request.url
+
       ),
 
       303
@@ -546,8 +614,11 @@ export async function POST(
     return NextResponse.redirect(
 
       new URL(
+
         "/payment/fail",
+
         request.url
+
       ),
 
       303
@@ -556,5 +627,6 @@ export async function POST(
 
 
   }
+
 
 }
