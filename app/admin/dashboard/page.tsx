@@ -1,5 +1,8 @@
 import { getDashboardSummary }
 from "@/app/services/dashboard/get-dashboard-summary";
+import RecentOrders from "@/components/dashboard/RecentOrders";
+import LowStockProducts from "@/components/dashboard/LowStockProducts";
+import PendingShipments from "@/components/dashboard/PendingShipments";
 
 import StatCard
 from "@/components/dashboard/StatCard";
@@ -122,6 +125,38 @@ export default async function DashboardPage() {
         </div>
 
       </div>
+<div className="mt-8">
+
+  <RecentOrders />
+
+</div>
+<div
+  className="
+  mt-8
+  grid
+  gap-8
+  lg:grid-cols-2
+"
+>
+
+  <LowStockProducts />
+
+</div>
+
+<div
+  className="
+  mt-8
+  grid
+  gap-8
+  lg:grid-cols-2
+"
+>
+
+  <LowStockProducts />
+
+  <PendingShipments />
+
+</div>
 
     </main>
 
