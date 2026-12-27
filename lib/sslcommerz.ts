@@ -6,7 +6,7 @@ const BASE_URL =
     ? "https://securepay.sslcommerz.com"
     : "https://sandbox.sslcommerz.com";
 
-export interface SSLSessionPayload {
+export interface SSLSessionPayloads {
   transactionId: string;
   amount: number;
   customerName: string;
@@ -18,7 +18,7 @@ export interface SSLSessionPayload {
 }
 
 export async function createSSLSession(
-  payload: SSLSessionPayload
+  payload: SSLSessionPayloads
 ) {
   const response = await fetch(
     `${BASE_URL}/gwprocess/v4/api.php`,
