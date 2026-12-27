@@ -27,6 +27,15 @@ from "@/components/dashboard/TopProducts";
 
 export const instant = false;
 
+// Gives each child component's outer element the same card finish.
+const cardFinish = `
+  [&>*]:min-w-0
+  [&>*]:rounded-2xl
+  [&>*]:border
+  [&>*]:border-slate-200
+  [&>*]:shadow-sm
+`;
+
 export default async function DashboardPage() {
 
   const [
@@ -48,8 +57,13 @@ export default async function DashboardPage() {
     <main
       className="
         min-h-screen
-        bg-gray-100
-        p-8
+        bg-slate-50
+        px-4
+        py-6
+        antialiased
+        sm:px-6
+        lg:px-8
+        lg:py-10
       "
     >
 
@@ -57,16 +71,31 @@ export default async function DashboardPage() {
         className="
           mx-auto
           max-w-7xl
-          space-y-8
+          space-y-6
         "
       >
 
-        <section>
+        <section
+          className="
+            rounded-3xl
+            bg-gradient-to-br
+            from-slate-900
+            via-slate-900
+            to-indigo-950
+            px-6
+            py-8
+            sm:px-10
+            sm:py-10
+          "
+        >
 
           <h1
             className="
-              text-4xl
-              font-bold
+              text-3xl
+              font-semibold
+              tracking-tight
+              text-white
+              sm:text-4xl
             "
           >
             Admin Dashboard
@@ -75,7 +104,7 @@ export default async function DashboardPage() {
           <p
             className="
               mt-2
-              text-gray-500
+              text-slate-300
             "
           >
             Welcome back. Here's what's happening today.
@@ -84,12 +113,13 @@ export default async function DashboardPage() {
         </section>
 
         <section
-          className="
+          className={`
             grid
-            gap-6
+            gap-4
             sm:grid-cols-2
             lg:grid-cols-4
-          "
+            ${cardFinish}
+          `}
         >
 
           <StatCard
@@ -137,22 +167,34 @@ export default async function DashboardPage() {
 
         </section>
 
-        <RevenueChart
-          data={revenueData}
-        />
+        <div
+          className={`
+            grid
+            grid-cols-1
+            gap-6
+            ${cardFinish}
+          `}
+        >
 
-        <RecentOrders />
+          <RevenueChart
+            data={revenueData}
+          />
 
-        <TopProducts
-          products={topProducts}
-        />
+          <RecentOrders />
+
+          <TopProducts
+            products={topProducts}
+          />
+
+        </div>
 
         <div
-          className="
+          className={`
             grid
-            gap-8
+            gap-6
             lg:grid-cols-2
-          "
+            ${cardFinish}
+          `}
         >
 
           <LowStockProducts />
